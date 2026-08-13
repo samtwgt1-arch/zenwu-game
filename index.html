@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>贈物得長生 - 老頭修仙記！</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #e8e8e8;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid #d4af37;
+    border-radius: 10px;
+    padding: 30px;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+  }
+  h1 {
+    color: #d4af37;
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 10px;
+    text-shadow: 0 0 10px #d4af37;
+  }
+  .subtitle {
+    text-align: center;
+    color: #aaa;
+    margin-bottom: 30px;
+    font-style: italic;
+  }
+  .status-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    background: rgba(212, 175, 55, 0.1);
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    border: 1px solid #d4af37;
+  }
+  .stat {
+    text-align: center;
+  }
+  .stat-label { color: #aaa; font-size: 0.85em; }
+  .stat-value { color: #d4af37; font-size: 1.3em; font-weight: bold; }
+  #output {
+    background: #0a0a15;
+    padding: 20px;
+    border-radius: 5px;
+    min-height: 400px;
+    max-height: 500px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    line-height: 1.8;
+    border: 1px solid #333;
+  }
+  .event-奇遇 { color: #4fc3f7; }
+  .event-戰鬥 { color: #ef5350; }
+  .event-後宮 { color: #ec407a; }
+  .event-送禮機會 { color: #ffd54f; }
+  .event-宗門 { color: #81c784; }
+  .event-敵對 { color: #ff7043; }
+  .crit {
+    color: #ffeb3b;
+    font-weight: bold;
+    text-shadow: 0 0 5px #ffeb3b;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 15px;
+  }
+  .choice-btn {
+    background: linear-gradient(90deg, #d4af37 0%, #b8860b 100%);
+    color: #000;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .choice-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(212, 175, 55, 0.5);
+  }
+  .input-area {
+    display: flex;
+    gap: 10px;
+  }
+  #cmd {
+    flex: 1;
+    background: #1a1a2e;
+    border: 1px solid #d4af37;
+    color: #e8e8e8;
+    padding: 12px;
+    border-radius: 5px;
+    font-size: 1em;
+    font-family: inherit;
+  }
+  #submit {
+    background: #d4af37;
+    color: #000;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1em;
+  }
+  #submit:hover { background: #ffd700; }
+  .help { color: #888; font-size: 0.9em; margin-top: 10px; }
+  hr { border: 0; border-top: 1px dashed #d4af37; margin: 15px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎮 贈物得長生</h1>
+  <div class="subtitle">老頭修仙記！</div>
+
+  <div class="status-bar" id="statusBar"></div>
+  <div id="output"></div>
+
+  <div class="input-area">
+    <input type="text" id="cmd" placeholder="輸入指令，例如 /help" autocomplete="off">
+    <button id="submit">送出</button>
+  </div>
+  <div class="help">指令：/help /status /explore /gifts /battle /harem /save /load /reset</div>
+</div>
+
+<script>
+// ================== 資料 ==================
+const CHARACTERS = {
+  "獨孤靈": { title: "飄渺宗掌門", realm: "化神初期", cultivation: 9999, fortune: "SSS", location: "飄渺宗掌門殿", personality: "清冷高傲、深情" },
+  "林彥兒": { title: "飄渺宗內門弟子", realm: "築基後期", cultivation: 280, fortune: "S", location: "飄渺宗藏書閣", personality: "活潑可愛、忠心" },
+  "玉玲瓏": { title: "合歡宗掌門", realm: "化神中期", cultivation: 12000, fortune: "SSS", location: "合歡宗總壇", personality: "妖嬈嫵媚、智慧" },
+  "柳如煙": { title: "天寶閣閣主", realm: "元嬰後期", cultivation: 4500, fortune: "S", location: "坊市·天寶閣", personality: "精明、柔情" },
+  "雲霜": { title: "北冥聖女", realm: "化神初期", cultivation: 8800, fortune: "SSS", location: "北冥·冰原", personality: "冷若冰霜、外冷內熱" },
+  "金柳香": { title: "飄渺宗內門弟子", realm: "金丹初期", cultivation: 850, fortune: "S", location: "飄渺宗演武場", personality: "剛毅、俠氣" },
+  "白巧": { title: "飄渺宗外門弟子", realm: "築基初期", cultivation: 120, fortune: "A", location: "飄渺宗外門", personality: "機靈、崇拜師兄" },
+  "青鸞": { title: "妖族公主", realm: "元嬰中期", cultivation: 3800, fortune: "S", location: "天妖山脈", personality: "高傲、直率" },
+  "墨清音": { title: "魔道散修", realm: "化神初期", cultivation: 9200, fortune: "SSS", location: "魔域·深淵", personality: "神秘、亦正亦邪" },
+  "葉傾城": { title: "上古劍靈", realm: "化神中期", cultivation: 10500, fortune: "SSS", location: "古修遺府", personality: "孤傲、痴情" },
+  "月如霜": { title: "天機閣弟子", realm: "金丹中期", cultivation: 1500, fortune: "A", location: "天機閣", personality: "聰慧、機敏" },
+  "蕭雅琴": { title: "萬花谷醫修", realm: "金丹後期", cultivation: 2200, fortune: "A", location: "萬花谷", personality: "溫柔、慈愛" },
+  "小青": { title: "飄渺宗侍女", realm: "煉氣後期", cultivation: 80, fortune: "B", location: "飄渺宗內門", personality: "俏皮、忠心" },
+  "紅綃": { title: "合歡宗弟子", realm: "築基中期", cultivation: 180, fortune: "B", location: "合歡宗總壇", personality: "嫵媚、狡黠" }
+};
+
+const LOCATIONS = {
+  "飄渺宗·內門": { danger: 0, desc: "你的根基所在，弟子雲集。" },
+  "飄渺峰·絕頂": { danger: 8, desc: "你曾在此渡劫失敗。" },
+  "坊市·天寶閣": { danger: 2, desc: "修仙者交易之地。" },
+  "合歡宗·總壇": { danger: 3, desc: "玉玲瓏所在。" },
+  "玄魔宗·黑風崖": { danger: 9, desc: "魔氣沖天。" },
+  "魔域·深淵": { danger: 10, desc: "禁入之地。" },
+  "北冥·冰原": { danger: 6, desc: "冰雪天地。" },
+  "古修遺府": { danger: 7, desc: "上古修士遺府。" }
+};
+
+// ================== 狀態 ==================
+let state = null;
+
+function newGame() {
+  state = {
+    player: {
+      name: "徐驍",
+      realm: "築基初期",
+      cultivation: 50,
+      hp: 80,
+      max_hp: 80,
+      lifespan_remaining: 365,
+      spirit_stones: 500,
+      harem: [],
+      location: "飄渺宗·內門"
+    },
+    npcs: {},
+    currentEvent: null,
+    inBattle: null
+  };
+  // 初始化 NPC
+  for (const [name, info] of Object.entries(CHARACTERS)) {
+    state.npcs[name] = {
+      name, ...info,
+      affinity: name === "獨孤靈" ? 60 : name === "林彥兒" ? 50 : 30,
+      hp: 500,
+      max_hp: 500,
+      relationship: "陌生"
+    };
+  }
+  save();
+}
+
+// ================== 工具 ==================
+function save() {
+  localStorage.setItem("zenwu_save", JSON.stringify(state));
+}
+function load() {
+  const s = localStorage.getItem("zenwu_save");
+  if (s) state = JSON.parse(s);
+}
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function randFloat() { return Math.random(); }
+function append(html) {
+  const out = document.getElementById('output');
+  out.innerHTML += html + "<br>";
+  out.scrollTop = out.scrollHeight;
+}
+function appendRaw(html) {
+  const out = document.getElementById('output');
+  out.innerHTML += html;
+  out.scrollTop = out.scrollHeight;
+}
+function clearOutput() { document.getElementById('output').innerHTML = ""; }
+
+// ================== 顯示狀態 ==================
+function updateStatus() {
+  const p = state.player;
+  document.getElementById('statusBar').innerHTML = `
+    <div class="stat"><div class="stat-label">姓名</div><div class="stat-value">${p.name}</div></div>
+    <div class="stat"><div class="stat-label">境界</div><div class="stat-value">${p.realm}</div></div>
+    <div class="stat"><div class="stat-label">修為</div><div class="stat-value">${p.cultivation}</div></div>
+    <div class="stat"><div class="stat-label">HP</div><div class="stat-value">${p.hp}/${p.max_hp}</div></div>
+    <div class="stat"><div class="stat-label">壽元</div><div class="stat-value">${p.lifespan_remaining}天</div></div>
+    <div class="stat"><div class="stat-label">靈石</div><div class="stat-value">${p.spirit_stones}</div></div>
+    <div class="stat"><div class="stat-label">後宮</div><div class="stat-value">${p.harem.length}人</div></div>
+  `;
+}
+
+// ================== 禮物系統 ==================
+function triggerGiftReturn(npc, giftName, baseValue) {
+  const fortuneMult = { SSS: 10000, S: 1000, A: 100, B: 10, C: 1 }[npc.fortune] || 1;
+  const variance = randFloat() * 0.5 + 0.75;
+  const multiplier = Math.floor(fortuneMult * variance / 100) * 100;
+  const rewardValue = baseValue * multiplier;
+  const rewardType = multiplier >= 5000 ? "絕品法寶/天地靈物" :
+                     multiplier >= 500 ? "上品法器" :
+                     multiplier >= 50 ? "中品法器" : "普通物品";
+  npc.affinity += rand(10, 25);
+  state.player.cultivation += Math.floor(rewardValue / 100);
+  state.player.spirit_stones += Math.floor(rewardValue / 10);
+  return { multiplier, reward: rewardType, value: rewardValue };
+}
+
+// ================== 事件生成 ==================
+function generateEvent() {
+  const weights = { "奇遇": 20, "戰鬥": 15, "後宮": 25, "送禮機會": 20, "宗門": 10, "敵對": 10 };
+  if (state.player.harem.length > 0) weights["後宮"] += 15;
+  if (state.player.lifespan_remaining < 100) weights["奇遇"] += 20;
+  if (state.player.cultivation > 1000) weights["敵對"] += 15;
+
+  const types = Object.keys(weights);
+  const totalWeight = Object.values(weights).reduce((a,b) => a+b, 0);
+  let r = randFloat() * totalWeight;
+  let chosenType = types[0];
+  for (const t of types) {
+    r -= weights[t];
+    if (r <= 0) { chosenType = t; break; }
+  }
+
+  const npcList = state.player.harem.length > 0
+    ? state.player.harem.map(n => state.npcs[n]).filter(Boolean)
+    : Object.values(state.npcs);
+  const npc = npcList[rand(0, npcList.length - 1)];
+
+  const templates = {
+    "奇遇": [
+      `你在 ${npc.location} 探索時發現了一座上古洞府，主人遺留了珍貴寶藏。`,
+      `你救下一位重傷的散修，散修為報恩贈送寶物。`,
+      `${npc.name} 帶來一個祕密情報，關於某地隱藏著寶物。`,
+    ],
+    "戰鬥": [
+      `${["玄魔宗弟子","魔道散修","妖族王子","破天魔宗掌門"][rand(0,3)]} 攔住你的去路：「交出寶物！」`,
+      `某地突然出現敵人，對方一見你便動了殺機。`,
+    ],
+    "後宮": [
+      `${npc.name} 偷偷來找你：「聽說你最近又收了新妹妹？」`,
+      `${npc.name} 為你準備了一份親手做的禮物。`,
+      `多位後宮成員因為偏心起了爭執。`,
+    ],
+    "送禮機會": [
+      `${npc.name} 提到她需要某物，這是個送禮的好機會。`,
+      `路過坊市時，你看見一件適合 ${npc.name} 的物品。`,
+    ],
+    "宗門": [
+      `宗門弟子之間發生衝突，你必須主持公道。`,
+      `外門弟子集體請求你開壇講法。`,
+    ],
+    "敵對": [
+      `玄魔宗派來刺客刺殺你。`,
+      `魔道勢力聯合，欲在某地圍攻你。`,
+    ],
+  };
+
+  const desc = templates[chosenType][rand(0, templates[chosenType].length - 1)];
+
+  return {
+    type: chosenType,
+    description: desc,
+    npcName: npc.name,
+    choices: [
+      { key: "A", text: "接受挑戰" },
+      { key: "B", text: "謹慎處理" },
+      { key: "C", text: "尋求同伴" }
+    ]
+  };
+}
+
+// ================== 指令處理 ==================
+const COMMANDS = {
+  "/start": () => {
+    newGame();
+    return `<b style="color:#d4af37">🌟 新遊戲開始</b><br>你是徐驍，飄渺宗內門長老。渡劫失敗，壽元僅剩 365 天。<br><span class="crit">【叮！萬倍返還系統已綁定】</span><br><br>輸入 /explore 開始冒險，或 /gifts 獨孤靈 靈石 試試送禮！`;
+  },
+  "/help": () => `<b>指令列表：</b><br>
+    /start - 新遊戲<br>
+    /status - 角色狀態<br>
+    /explore - 隨機事件<br>
+    /gifts <角色> <物品> - 送禮<br>
+    /battle <敵人> - 戰鬥<br>
+    /attack - 攻擊<br>
+    /harem - 後宮<br>
+    /visit <地點> - 前往地點<br>
+    /save /load /reset - 存檔`,
+  "/status": () => {
+    const p = state.player;
+    return `<b>📊 角色狀態</b><br>姓名：${p.name}<br>境界：${p.realm}<br>修為：${p.cultivation}<br>HP：${p.hp}/${p.max_hp}<br>壽元：${p.lifespan_remaining}天<br>靈石：${p.spirit_stones}<br>後宮：${p.harem.length}人<br>地點：${p.location}`;
+  },
+  "/explore": () => {
+    const evt = generateEvent();
+    state.currentEvent = evt;
+    let html = `<b>📖 事件類型：<span class="event-${evt.type}">${evt.type}</span></b><br>地點：${state.player.location}<br><br>${evt.description}<br><br><b>請選擇：</b>`;
+    for (const c of evt.choices) {
+      html += `<br><button class="choice-btn" onclick="choose('${c.key}')">${c.key}. ${c.text}</button>`;
+    }
+    return html;
+  },
+  "/harem": () => {
+    if (state.player.harem.length === 0) return "後宮目前空無一人。送禮提升好感至 86 可加入。";
+    let msg = "<b>💖 後宮名冊</b><br>";
+    for (const name of state.player.harem) {
+      const n = state.npcs[name];
+      if (n) msg += `<br>${n.name}（${n.title}）好感度 ${n.affinity}（${n.relationship}）氣運 ${n.fortune}`;
+    }
+    return msg;
+  },
+  "/save": () => { save(); return "✅ 已存檔"; },
+  "/load": () => { load(); return "✅ 讀取存檔"; },
+  "/reset": () => { localStorage.clear(); newGame(); return "✅ 重置完成，請 /start"; }
+};
+
+window.choose = (key) => {
+  if (!state.currentEvent) return;
+  const evt = state.currentEvent;
+  state.currentEvent = null;
+  let result = "";
+  if (evt.type === "戰鬥") {
+    state.player.hp -= rand(5, 20);
+    state.player.cultivation += 30;
+    result = `戰鬥結果：HP -5~20，修為 +30`;
+  } else if (evt.type === "奇遇") {
+    state.player.spirit_stones += rand(100, 500);
+    result = `獲得 ${state.player.spirit_stones} 靈石`;
+  } else if (evt.type === "後宮") {
+    const npc = state.npcs[evt.npcName];
+    npc.affinity += 10;
+    result = `${npc.name} 好感度 +10（${npc.affinity}）`;
+  } else if (evt.type === "送禮機會") {
+    const npc = state.npcs[evt.npcName];
+    const ret = triggerGiftReturn(npc, "靈石", 100);
+    result = `送禮觸發 <span class="crit">${ret.multiplier}x</span> 暴擊！獲得 ${ret.reward}（價值 ${ret.value}）`;
+  } else {
+    result = `你選擇了 ${key}，事件處理完畢。`;
+  }
+  appendRaw(`<br>✅ 你的選擇：${key}<br>${result}<br>`);
+  save();
+  updateStatus();
+};
+
+function handleCommand(text) {
+  const cmd = text.trim();
+  if (!cmd) return;
+  appendRaw(`<br>> <b>${cmd}</b><br>`);
+
+  // 解析
+  const parts = cmd.split(/\s+/);
+  const main = parts[0].toLowerCase();
+
+  if (main === "/gifts") {
+    if (parts.length < 3) { append("用法：/gifts <角色> <物品>"); return; }
+    const npcName = parts[1];
+    const gift = parts[2];
+    const npc = state.npcs[npcName];
+    if (!npc) { append(`找不到角色：${npcName}`); return; }
+    const ret = triggerGiftReturn(npc, gift, 100);
+    append(`💝 送出：${gift} 給 ${npc.name}<br>🎲 觸發 <span class="crit">${ret.multiplier}x</span> 暴擊！<br>🎁 獲得：${ret.reward}（價值 ${ret.value}）<br>💕 ${npc.name} 好感度：${npc.affinity}`);
+    if (npc.affinity >= 86 && !state.player.harem.includes(npcName)) {
+      state.player.harem.push(npcName);
+      append(`<br><span class="crit">💖 ${npc.name} 加入後宮！</span>`);
+    }
+    save(); updateStatus(); return;
+  }
+
+  if (main === "/battle") {
+    const enemies = { "玄魔宗弟子": 200, "魔道散修": 400, "妖族王子": 800 };
+    const enemyName = parts[1] || "玄魔宗弟子";
+    const enemyHp = enemies[enemyName] || 200;
+    state.inBattle = { name: enemyName, hp: enemyHp, max_hp: enemyHp };
+    append(`⚔️ 戰鬥開始！對手：${enemyName}<br>敵方 HP：${enemyHp}<br>輸入 /attack 進行攻擊`);
+    return;
+  }
+
+  if (main === "/attack") {
+    if (!state.inBattle) { append("目前沒有戰鬥。輸入 /battle <敵人>"); return; }
+    const dmg = rand(50, 200) + Math.floor(state.player.cultivation / 20);
+    state.inBattle.hp -= dmg;
+    state.player.hp -= rand(10, 40);
+    append(`你對 ${state.inBattle.name} 造成 ${dmg} 傷害<br>${state.inBattle.name} HP：${state.inBattle.hp}/${state.inBattle.max_hp}<br>你 HP：${state.player.hp}/${state.player.max_hp}`);
+    if (state.inBattle.hp <= 0) {
+      append(`<br><span class="crit">🏆 ${state.inBattle.name} 戰敗！</span>`);
+      state.player.cultivation += 100;
+      state.inBattle = null;
+    } else if (state.player.hp <= 0) {
+      append(`<br>💀 你被打敗了...`);
+      state.player.hp = state.player.max_hp;
+      state.inBattle = null;
+    }
+    save(); updateStatus(); return;
+  }
+
+  if (main === "/visit") {
+    const loc = parts[1];
+    if (!loc) { append("用法：/visit <地點>"); return; }
+    if (!LOCATIONS[loc]) { append(`未知地點：${loc}。可用：${Object.keys(LOCATIONS).join("、")}`); return; }
+    state.player.location = loc;
+    append(`🚶 抵達 ${loc}<br>${LOCATIONS[loc].desc}`);
+    save(); updateStatus(); return;
+  }
+
+  if (COMMANDS[main]) {
+    append(COMMANDS[main]());
+    updateStatus();
+  } else {
+    append(`未知指令：${cmd}<br>輸入 /help 看說明`);
+  }
+}
+
+// ================== 啟動 ==================
+window.addEventListener('load', () => {
+  load();
+  if (!state) newGame();
+  updateStatus();
+  document.getElementById('submit').onclick = () => {
+    const cmd = document.getElementById('cmd');
+    handleCommand(cmd.value);
+    cmd.value = "";
+  };
+  document.getElementById('cmd').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') document.getElementById('submit').click();
+  });
+  append('<b style="color:#d4af37">歡迎來到贈物得長生！</b><br>輸入 /start 開始新遊戲，或 /help 看指令。');
+});
+</script>
+</body>
+</html>
